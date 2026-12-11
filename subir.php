@@ -2,6 +2,7 @@
 // Subida de fotografías del vehículo que trae el cliente
 include_once __DIR__ . '/config.php';
 
+session_start();
 if (empty($_SESSION['usuario'])) {
     header('Location: login.php');
     exit;
