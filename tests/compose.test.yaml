@@ -1,0 +1,56 @@
+# Entorno de tests de Taller Moreno (desechable; NO es producción)
+# Uso, desde la raíz del repositorio:
+#   docker compose -f tests/compose.test.yaml run --rm phpunit
+#   docker compose -f tests/compose.test.yaml down
+#
+# La BD de pruebas se crea con los MISMOS scripts que producción
+# (setup.sql + deploy/db/init/02-usuario.sh) y vive en memoria (tmpfs):
+# cada arranque empieza limpio y nunca se toca la BD real.
+name: tallermoreno-tests
+
+services:
+  db-test:
+    image: mysql:8.0
+    command: ["--local-infile=0", "--mysqlx=OFF", "--skip-name-resolve"]
+    environment:
+      MYSQL_ROOT_PASSWORD: root-solo-para-tests
+      MYSQL_ROOT_HOST: localhost
+    secrets: [db_app_password]
+    volumes:
+      - ../setup.sql:/docker-entrypoint-initdb.d/01-setup.sql:ro
+      - ../deploy/db/init/02-usuario.sh:/docker-entrypoint-initdb.d/02-usuario.sh:ro
+    tmpfs: ["/var/lib/mysql"]
+    networks: [datos]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "--silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  phpunit:
+    build: ./docker
+    depends_on:
+      db-test:
+        condition: service_healthy
+    environment:
+      TM_DB_HOST: db-test
+      TM_DB_USER: tallermoreno
+      TM_DB_NAME: tallermoreno
+      TM_DB_PASS_FILE: /run/secrets/db_app_password
+    secrets: [db_app_password]
+    volumes:
+      - ..:/app
+    working_dir: /app
+    command: ["sh", "-c", "composer install --no-interaction --no-progress --quiet && vendor/bin/phpunit --testdox --coverage-text"]
+    networks: [datos]
+
+networks:
+  datos:
+    # Misma subred que en producción: el usuario de la BD solo se acepta desde 172.30.30.%
+    ipam:
+      config:
+        - subnet: 172.30.30.0/24
+
+secrets:
+  db_app_password:
+    file: ./docker/db_app_password.test

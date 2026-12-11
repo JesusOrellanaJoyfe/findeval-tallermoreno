@@ -5,3 +5,7 @@ __pycache__/
 npm-debug.log*
 Thumbs.db
 .DS_Store
+
+# Dependencias y caché de PHPUnit (se regeneran con composer install)
+vendor/
+.phpunit.cache/
