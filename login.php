@@ -19,22 +19,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt->execute();
     $fila = $stmt->get_result()->fetch_assoc();
 
-    $ok = false;
-    if ($fila) {
-        $hash = (string) $fila['password'];
-        if (preg_match('/^[a-f0-9]{32}$/i', $hash)) {
-            // Hash heredado en MD5: se acepta una vez y se migra a password_hash.
-            if (hash_equals($hash, md5($password))) {
-                $ok = true;
-                $nuevo = password_hash($password, PASSWORD_DEFAULT);
-                $up = $conn->prepare('UPDATE personal SET password = ? WHERE id = ?');
-                $up->bind_param('si', $nuevo, $fila['id']);
-                $up->execute();
-            }
-        } elseif (password_verify($password, $hash)) {
-            $ok = true;
-        }
-    }
+    // Verificación con bcrypt (password_hash). No se usa MD5 en ningún punto.
+    $ok = $fila && password_verify($password, (string) $fila['password']);
 
     if ($ok) {
         session_regenerate_id(true);           // nuevo id tras autenticar (evita fijación)

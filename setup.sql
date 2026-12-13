@@ -26,11 +26,10 @@ CREATE TABLE IF NOT EXISTS citas (
   observaciones TEXT
 );
 
--- Hashes en MD5 (así se crearon en la migración antigua)
--- jefe@tallermoreno.es -> 123456 ; mecanico@ -> taller2026
+-- Contraseñas con bcrypt (password_hash). jefe@tallermoreno.es -> 123456 ; mecanico@ -> taller2026
 INSERT INTO personal (nombre, email, password) VALUES
-  ('Antonio Moreno', 'jefe@tallermoreno.es', MD5('123456')),
-  ('Sonia Gil', 'mecanico@tallermoreno.es', MD5('taller2026'));
+  ('Antonio Moreno', 'jefe@tallermoreno.es', '$2y$10$oEabs5D9w7rTiX5SPitp7OSbzsQYyH7sWJRcku7UUUhPMyOZgxvv2'),
+  ('Sonia Gil', 'mecanico@tallermoreno.es', '$2y$10$q2vAXbS4y2icxBQQW6biSeAzkd6LBpYuIyDROPstj9iFRLly/pxOi');
 
 INSERT INTO clientes (nombre, email) VALUES
   ('Marta Pinto', 'marta@demo.es'),
